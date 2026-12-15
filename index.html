@@ -118,7 +118,15 @@ const P={
  pp3:{n:"Yaxel Lendeborg Over 11.5 Reb+Ast",lg:"nba",k:"prop",pl:"Yaxel Lendeborg",st:[[null,"REB"],[null,"AST"]],line:11.5},
  pp4:{n:"Alperen Şengün Over 15.5 Reb+Ast",lg:"nba",k:"prop",pl:"Alperen Sengun",st:[[null,"REB"],[null,"AST"]],line:15.5},
  pp5:{n:"Jusuf Nurkić Over 14.5 Reb+Ast",lg:"nba",k:"prop",pl:"Jusuf Nurkic",st:[[null,"REB"],[null,"AST"]],line:14.5},
- pp6:{n:"Austin Reaves Over 29.5 Pts",lg:"nba",k:"prop",pl:"Austin Reaves",st:[[null,"PTS"]],line:29.5}
+ pp6:{n:"Austin Reaves Over 29.5 Pts",lg:"nba",k:"prop",pl:"Austin Reaves",st:[[null,"PTS"]],line:29.5},
+ vp1:{n:"Immanuel Quickley Over 6.5 Assists",lg:"nba",k:"prop",pl:"Immanuel Quickley",st:[[null,"AST"]],line:6.5},
+ vp2:{n:"Scottie Barnes Over 38.5 PRA",lg:"nba",k:"prop",pl:"Scottie Barnes",st:[[null,"PTS"],[null,"REB"],[null,"AST"]],line:38.5},
+ vp3:{n:"Moussa Diabaté Over 10 Rebounds",lg:"nba",k:"prop",pl:"Moussa Diabate",st:[[null,"REB"]],line:10},
+ vp4:{n:"Joel Embiid Over 4.5 Assists",lg:"nba",k:"prop",pl:"Joel Embiid",st:[[null,"AST"]],line:4.5},
+ vp5:{n:"Tyrese Maxey Over 23.5 Points",lg:"nba",k:"prop",pl:"Tyrese Maxey",st:[[null,"PTS"]],line:23.5},
+ vp6:{n:"Cooper Flagg Over 27.5 Points",lg:"nba",k:"prop",pl:"Cooper Flagg",st:[[null,"PTS"]],line:27.5},
+ vp7:{n:"Alperen Şengün Over 15.5 Reb+Ast",lg:"nba",k:"prop",pl:"Alperen Sengun",st:[[null,"REB"],[null,"AST"]],line:15.5},
+ vp8:{n:"Karl-Anthony Towns Over 11.5 Rebounds",lg:"nba",k:"prop",pl:"Karl-Anthony Towns",st:[[null,"REB"]],line:11.5}
 };
 const PARLAYS=[
  {t:"NBA 6-Leg Parlay",x:"5.26x",legs:["tor","phx","phi75","naw22","cur20","dal"]},
@@ -127,7 +135,8 @@ const PARLAYS=[
  {t:"NBA 3-Leg Parlay",x:"2.22x",legs:["det","mia","nop"]},
  {t:"NBA 5-Leg Parlay",x:"2.04x",legs:["dal","phi115","black","lbj","flagg"]},
  {t:"NBA 5-Leg Unders Parlay",x:"4.53x",legs:["mbj","emb","trae","cur20","naw25"]},
- {t:"NBA 6-Pick PrizePicks",x:"36.5x",legs:["pp1","pp2","pp3","pp4","pp5","pp6"]}
+ {t:"NBA 6-Pick PrizePicks",x:"36.5x",legs:["pp1","pp2","pp3","pp4","pp5","pp6"]},
+ {t:"NBA Player Props Top 8",x:"Straight bets",straight:1,legs:["vp1","vp2","vp3","vp4","vp5","vp6","vp7","vp8"]}
 ];
 // ================= END PICKS =================
 
@@ -173,7 +182,7 @@ function grade(p,id){
    return{s:anyPre?"ns":"ip",l:anyPre?"Game not started":"Waiting for box score"}}
   const{g,val,dnp}=r;const v=Math.round(val*10)/10;
   if(dnp)return{s:"p",l:"Did not play · leg likely voids",v,line:p.line};
-  if(g.state==="post"){const hit=under?v<p.line:v>p.line;return{s:hit?"c":"m",l:`${v} · Final`,v,line:p.line}}
+  if(g.state==="post"){if(v===p.line)return{s:"p",l:`${v} · Final (push)`,v,line:p.line};const hit=under?v<p.line:v>p.line;return{s:hit?"c":"m",l:`${v} · Final`,v,line:p.line}}
   if(!under&&v>p.line)return{s:"c",l:`${v} · ${g.detail}`,v,line:p.line};
   if(under&&v>=p.line)return{s:"m",l:`${v} · ${g.detail}`,v,line:p.line};
   const pace=Math.round(v/g.frac);const ok=under?pace<p.line:pace>p.line;
@@ -200,8 +209,9 @@ function render(){
  const all=Object.values(R),n=s=>all.filter(r=>r.s===s).length;
  $("sum").innerHTML=[["c","Hit"],["on","On pace"],["off","Off pace"],["m","Missed"]].map(([k,t])=>`<div><strong style="color:${COL[k]}">${n(k)}</strong><span>${t}</span></div>`).join("");
  $("parlays").innerHTML=PARLAYS.map(p=>{const st=p.legs.map(i=>R[i].s),hit=st.filter(s=>s==="c").length;
-  const badge=st.includes("m")?`<span class="badge loss">Lost</span>`:st.every(s=>s==="c"||s==="p")?`<span class="badge win">Cashed</span>`:`<span class="badge">${hit}/${st.length} hit</span>`;
-  return `<div class="card"><div class="hd"><div><h2>${esc(p.t)}</h2><small>${esc(p.x)} payout · $100 risk</small></div>${badge}</div>${p.legs.map(leg).join("")}</div>`}).join("");
+  const ww=st.filter(x=>x==="c").length,ll=st.filter(x=>x==="m").length;
+  const badge=p.straight?`<span class="badge">${ww}-${ll}</span>`:st.includes("m")?`<span class="badge loss">Lost</span>`:st.every(s=>s==="c"||s==="p")?`<span class="badge win">Cashed</span>`:`<span class="badge">${hit}/${st.length} hit</span>`;
+  return `<div class="card"><div class="hd"><div><h2>${esc(p.t)}</h2><small>${p.straight?esc(p.x):esc(p.x)+" payout · $100 risk"}</small></div>${badge}</div>${p.legs.map(leg).join("")}</div>`}).join("");
  $("freecard").innerHTML=["NFL","NBA","NHL"].map(sp=>{const ids=Object.keys(P).filter(i=>P[i].f&&P[i].lg===sp.toLowerCase());if(!ids.length)return"";
   const w=ids.filter(i=>R[i].s==="c").length,l=ids.filter(i=>R[i].s==="m").length;
   return `<div class="card"><div class="hd"><div><h2>${sp}</h2><small>${ids.length} picks</small></div><span class="badge">${w}-${l}</span></div>${ids.map(leg).join("")}</div>`}).join("")}
