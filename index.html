@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snow's live board</title>
+<meta name="claude:search" content="A live sports picks tracker board for Snows Picks members. It lists tonight's VIP parlays leg by leg and the free card by sport, each pick tagged not started, live, on pace, off pace, cashed or missed with the current score or stat line. Black and gold styling with snowflake accents, like a sportsbook bet tracker or sweat board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0c;--panel:#151517;--line:#26262a;--ink:#f2f2f2;--mute:#9a9aa2;--gold:#e2b04a;--ice:#9fd8ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;margin:0;line-height:1.05;font-weight:700}
+.band{padding:clamp(20px,4vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.pill{display:inline-block;font:600 13px/1 Inter,sans-serif;padding:6px 10px;border-radius:999px;white-space:nowrap}
+.s-ns{background:#2a2a2e;color:#c9c9cf}.s-ip{background:#16324a;color:var(--ice)}.s-on{background:#123a33;color:#6fe3c4}
+.s-off{background:#4a2d10;color:#ffb35c}.s-c{background:#1f6b35;color:#d8ffe2}.s-m{background:#5a1717;color:#ffb3b3}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(180deg,#141416,#0b0b0c);border-bottom:1px solid var(--line)}
+header .band{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(34px,6vw,52px);color:var(--gold);font-style:italic;letter-spacing:.5px}
+header p{margin:6px 0 0;color:var(--mute)}
+#upd{color:var(--ink);font-weight:600}
+.tally{display:flex;flex-wrap:wrap;gap:10px}
+.tally div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-align:center;min-width:84px}
+.tally b{display:block;font:700 28px/1 Oswald,sans-serif}
+.tally span{font-size:13px;color:var(--mute)}
+</style>
+<header><div class="band">
+  <div>
+    <h1>❄ Snow's Live Board</h1>
+    <p>Slate <span id="slate"></span> · Last updated <span id="upd"></span></p>
+  </div>
+  <div class="tally" id="tally"></div>
+</div></header>
+
+<style>
+section h2{font-size:28px;margin-bottom:14px;color:var(--ink)}
+section h2 small{font:600 14px Inter,sans-serif;color:var(--mute);margin-left:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{font-size:20px;color:var(--gold);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h3 em{font:600 14px Inter,sans-serif;font-style:normal;color:var(--mute)}
+.alive{font-size:14px;color:var(--mute);margin:4px 0 10px}
+.alive b{color:var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.row .p{font-weight:600}
+.row .l{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.sport h3{font-size:22px;color:var(--ice);margin:22px 0 6px}
+.foot{color:var(--mute);font-size:13px;padding-top:0}
+</style>
+<section class="band"><h2>VIP parlays <small>legs in the VIP channels</small></h2><div class="grid" id="parlays"></div></section>
+<section class="band"><h2>Free card</h2><div id="free" class="grid"></div></section>
+<p class="band foot">Statuses update through the night. On/off pace is a straight-line projection from the current box score. 21+ · Gamble responsibly.</p>
+
+<script>
+{
+// ===== DATA (updated each refresh) =====
+const D = {
+slate: "Mon 12/14",
+updated: "6:58 PM CT",
+picks: {
+ nfl1:["Steelers +13.5","ns","MNF 7:15 PM","NFL",1],
+ nfl2:["Steelers/Jaguars Under 42.5","ns","MNF 7:15 PM","NFL",1],
+ nfl3:["Bhayshul Tuten 60+ Rush+Rec Yds","ns","MNF 7:15 PM","NFL",1],
+ nfl4:["Jaylen Warren 60+ Rush+Rec Yds","ns","MNF 7:15 PM","NFL",1],
+ nfl5:["Chris Boswell 1+ FG Made","ns","MNF 7:15 PM","NFL",1],
+ det:["Pistons ML","on","DET 38–32 BKN · Q2 6:10","NBA",1],
+ phiml:["76ers ML","off","PHI 44–53 ORL · Q2 3:05","NBA",1],
+ was:["Wizards +19.5","on","WAS 14–25 BOS · Q1 5:20","NBA",1],
+ mia:["Heat ML","ns","@ CHI 7:00 PM","NBA",1],
+ dal:["Mavericks ML","ns","vs MIL 7:00 PM","NBA",1],
+ houml:["Rockets ML","ns","vs NYK 7:30 PM","NBA",1],
+ min:["Timberwolves ML","ns","@ UTA 8:00 PM","NBA",1],
+ lal:["Lakers ML","ns","vs NOP 9:00 PM","NBA",1],
+ cha:["Hornets +10.5","on","CHA 41–36 TOR · Q2 4:36","NBA",1],
+ atl:["Hawks +7.5","ns","@ PHX 8:00 PM","NBA",1],
+ mem:["Grizzlies +8.5","ns","vs GSW 7:00 PM","NBA",1],
+ ott:["Senators ML","m","OTT 3–4 BUF (OT) · Final","NHL",1],
+ phi25:["Flyers +2.5","on","PHI 1–0 FLA · end of 1st","NHL",1],
+ edm15:["Oilers +1.5","on","EDM 0–0 MTL · 1st 10:16","NHL",1],
+ col:["Avalanche ML","ns","vs UTA 8:00 PM","NHL",1],
+ sjs:["Sharks +1.5","ns","vs VAN 9:00 PM","NHL",1],
+ mcd:["Connor McDavid 1+ Point","ip","0 pts · 1st period","NHL",1],
+ stu:["Tim Stützle 1+ Point","c","2 goals · Final","NHL",1],
+ tor:["Raptors +8.5","on","TOR 36–41 CHA · Q2 4:36","NBA",0],
+ phx:["Suns +10.5","ns","vs ATL 8:00 PM","NBA",0],
+ phi75:["76ers +7.5","off","Down 9 · short by 1.5","NBA",0],
+ phi115:["76ers +11.5","on","Down 9 · covering","NBA",0],
+ naw22:["Nickeil Alexander-Walker 22+ PRA","ns","8:00 PM","NBA",0],
+ naw25:["Nickeil Alexander-Walker 25+ Pts+Reb","ns","8:00 PM","NBA",0],
+ cur20:["Stephen Curry 20+ Pts","ns","@ MEM 7:00 PM","NBA",0],
+ cur16:["Stephen Curry 16+ Pts","ns","@ MEM 7:00 PM","NBA",0],
+ reav22:["Austin Reaves 22+ Pts","ns","vs NOP 9:00 PM","NBA",0],
+ gia:["Giannis Antetokounmpo 20+ Pts","ns","@ DAL 7:00 PM","NBA",0],
+ gsw:["Warriors +14.5","ns","@ MEM 7:00 PM","NBA",0],
+ hou135:["Rockets +13.5","ns","vs NYK 7:30 PM","NBA",0],
+ nop:["Pelicans +16.5","ns","@ LAL 9:00 PM","NBA",0],
+ black:["Anthony Black 14+ PRA","c","14 pts, 3 ast = 17","NBA",0],
+ lbj:["LeBron James 8+ Reb+Ast","on","1 reb, 3 ast = 4 · pace ~9","NBA",0],
+ flagg:["Cooper Flagg 10+ Reb+Ast","ns","vs MIL 7:00 PM","NBA",0],
+ mbj:["Mikel Brown Jr. Under 20 Pts","on","6 pts · pace ~16","NBA",0],
+ emb:["Joel Embiid Under 25 Pts","on","9 pts · pace ~21","NBA",0],
+ trae:["Trae Young Under 20 Pts","on","3 pts · Q1","NBA",0],
+ edm25:["Oilers +2.5","on","EDM 0–0 MTL · 1st","NHL",0],
+ phi35:["Flyers +3.5","on","PHI 1–0 FLA · end of 1st","NHL",0],
+ col25:["Avalanche +2.5","ns","vs UTA 8:00 PM","NHL",0],
+ btts:["Oilers/Canadiens BTTS (Reg)","ip","0–0 · 1st period","NHL",0],
+ pp1:["Scottie Barnes Over 38.5 PRA","on","20 so far · pace ~49","NBA",0],
+ pp2:["Anthony Davis Over 33.5 PRA","on","8 so far · Q1 · blowout risk","NBA",0],
+ pp3:["Yaxel Lendeborg Over 11.5 Reb+Ast","ns","@ MEM 7:00 PM","NBA",0],
+ pp4:["Alperen Şengün Over 15.5 Reb+Ast","ns","vs NYK 7:30 PM","NBA",0],
+ pp5:["Jusuf Nurkić Over 14.5 Reb+Ast","ns","vs MIN 8:00 PM","NBA",0],
+ pp6:["Austin Reaves Over 29.5 Pts","ns","vs NOP 9:00 PM","NBA",0]
+},
+parlays: [
+ ["NBA 6-leg parlay","5.26x",["tor","phx","phi75","naw22","cur20","dal"]],
+ ["NBA 6-pick props (PrizePicks)","36.5x",["pp1","pp2","pp3","pp4","pp5","pp6"]],
+ ["NBA 5-leg parlay","4.53x",["mbj","emb","trae","cur20","naw25"]],
+ ["NBA 3-leg parlay","2.22x",["det","mia","nop"]],
+ ["NBA 5-leg parlay","2.04x",["reav22","gia","gsw","cur16","hou135"]],
+ ["NBA 5-leg parlay","2.04x",["dal","phi115","black","lbj","flagg"]],
+ ["NHL 5-leg Double Up","2x",["edm25","sjs","phi35","col25","btts"]]
+]
+};
+// ===== END DATA =====
+
+const L={ns:"Not started",ip:"Live",on:"On pace",off:"Off pace",c:"Cashed",m:"Missed"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const row=id=>{const[p,s,l]=D.picks[id];return `<div class="row"><span class="p">${esc(p)}</span><span class="pill s-${s}">${L[s]}</span><span class="l">${esc(l)}</span></div>`};
+document.getElementById('slate').textContent=D.slate;
+document.getElementById('upd').textContent=D.updated;
+
+const all=Object.values(D.picks),cnt=k=>all.filter(p=>p[1]===k).length;
+document.getElementById('tally').innerHTML=[["c","Cashed"],["on","On pace"],["off","Off pace"],["m","Missed"]]
+ .map(([k,n])=>`<div><b class="pill s-${k}" style="background:none;padding:0">${cnt(k)}</b><span>${n}</span></div>`).join('');
+
+document.getElementById('parlays').innerHTML=D.parlays.map(([n,x,legs])=>{
+ const dead=legs.some(i=>D.picks[i][1]==="m"),hit=legs.every(i=>D.picks[i][1]==="c");
+ const alive=legs.filter(i=>D.picks[i][1]!=="m").length;
+ const tag=hit?`<span class="pill s-c">Cashed</span>`:dead?`<span class="pill s-m">Missed</span>`:`<em>${esc(x)}</em>`;
+ const n2=k=>legs.filter(i=>D.picks[i][1]===k).length;
+ const chips=[["c","Cashed"],["on","On pace"],["off","Off pace"],["ip","Live"],["ns","Not started"],["m","Missed"]].filter(([k])=>n2(k)).map(([k,t])=>`<span class="pill s-${k}">${n2(k)} ${t}</span>`).join(' ');
+ return `<div class="card"><h3>${esc(n)} ${tag}</h3><div class="alive"><b>${alive}/${legs.length}</b> legs alive</div><div style="display:flex;flex-wrap:wrap;gap:6px">${chips}</div></div>`;
+}).join('');
+
+const sports=["NFL","NBA","NHL"];
+document.getElementById('free').innerHTML=sports.map(sp=>{
+ const ids=Object.keys(D.picks).filter(i=>D.picks[i][4]&&D.picks[i][3]===sp);
+ return ids.length?`<div class="card sport"><h3 style="margin-top:0">${sp}</h3>${ids.map(row).join('')}</div>`:'';
+}).join('');
+}
+</script>
+</body>
+</html>
